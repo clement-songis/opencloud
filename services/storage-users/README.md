@@ -467,6 +467,16 @@ opencloud storage-users revisions cleanup --all --timeout 1h --shuffle
 opencloud storage-users revisions cleanup -a -t 1h --shuffle
 ```
 
+## File Permissions with the posix Driver
+
+By default, the `posix` driver creates the files in the spaces with the mode `0600` and the directories with `0700`, so only the user the service runs as can access them. To share the data with other services on the same host, e.g. a media server that reads it or a photo library that writes to it, set `STORAGE_USERS_POSIX_FILE_MODE` and `STORAGE_USERS_POSIX_DIR_MODE`.
+
+The modes are passed to the system when a file or directory is created, so the umask of the process and the default ACLs of the parent directory apply on top, as for any other program. Set them to `0666` and `0777` to leave it all to the umask (e.g. `UMask=0007` in a systemd unit) or to default ACLs.
+
+To give a group access to a space, make the group own the space directory and set the setgid bit on it (`chgrp media <space>; chmod 2770 <space>`): new directories inherit the bit and new files the group. Uploads are written elsewhere first and moved into place, they get `STORAGE_USERS_POSIX_FILE_MODE` minus the umask and, when the parent directory has the setgid bit, its group. A default ACL is not applied to them, as for any file moved into a directory.
+
+The internal data of the driver (metadata, locks, revisions and uploads in progress) stays private to the service.
+
 ## Caching
 
 The `storage-users` service caches stat, metadata and uuids of files and folders via the configured store in `STORAGE_USERS_FILEMETADATA_CACHE_STORE` and `STORAGE_USERS_ID_CACHE_STORE`. Possible stores are:

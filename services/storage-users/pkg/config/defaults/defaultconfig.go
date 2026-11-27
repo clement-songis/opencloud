@@ -143,6 +143,8 @@ func DefaultConfig() *config.Config {
 			},
 			Posix: config.PosixDriver{
 				UseSpaceGroups:             false,
+				FileMode:                   "0600",
+				DirMode:                    "0700",
 				Root:                       filepath.Join(defaults.BaseDataPath(), "storage", "users"),
 				PersonalSpaceAliasTemplate: "{{.SpaceType}}/{{.User.Username | lower}}",
 				PersonalSpacePathTemplate:  "users/{{.User.Id.OpaqueId}}",
