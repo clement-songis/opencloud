@@ -477,6 +477,12 @@ To give a group access to a space, make the group own the space directory and se
 
 The internal data of the driver (metadata, locks, revisions and uploads in progress) stays private to the service.
 
+## Existing Directories as Spaces with the posix Driver
+
+With `STORAGE_USERS_POSIX_ADOPT_EXISTING_SPACE_ROOTS=true`, the directory of a new space may exist already, e.g. a home directory created when the user first logged in on the host, and becomes the space instead of the space creation failing. Its content is imported in the background. A directory that is a space already, or a file at that path, is refused.
+
+The personal space directories must be directly in the directory given by the start of `STORAGE_USERS_POSIX_PERSONAL_SPACE_PATH_TEMPLATE`, below `STORAGE_USERS_POSIX_ROOT`. To use homes like `/srv/home/<username>`, bind mount `/srv/home` to `<root>/users` for the service only (systemd `BindPaths=`) and set the template to `users/{{.User.Username}}`. OpenCloud adds the `.oc-nodes`, `.oc-tmp` and `.Trash` directories to every space and imports dotfiles like any other file. Deleting a personal space deletes its directory, the home of the user.
+
 ## Caching
 
 The `storage-users` service caches stat, metadata and uuids of files and folders via the configured store in `STORAGE_USERS_FILEMETADATA_CACHE_STORE` and `STORAGE_USERS_ID_CACHE_STORE`. Possible stores are:
