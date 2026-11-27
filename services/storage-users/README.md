@@ -483,6 +483,19 @@ With `STORAGE_USERS_POSIX_ADOPT_EXISTING_SPACE_ROOTS=true`, the directory of a n
 
 The personal space directories must be directly in the directory given by the start of `STORAGE_USERS_POSIX_PERSONAL_SPACE_PATH_TEMPLATE`, below `STORAGE_USERS_POSIX_ROOT`. To use homes like `/srv/home/<username>`, bind mount `/srv/home` to `<root>/users` for the service only (systemd `BindPaths=`) and set the template to `users/{{.User.Username}}`. OpenCloud adds the `.oc-nodes`, `.oc-tmp` and `.Trash` directories to every space and imports dotfiles like any other file. Deleting a personal space deletes its directory, the home of the user.
 
+## Unix Owners with the posix Driver
+
+When every user is also a Unix account on the host (e.g. through LDAP with `uidNumber` and `gidNumber`), the personal space of a user can belong to them on disk, so that Samba, SSH or other services see their files with the right owner.
+
+With `STORAGE_USERS_POSIX_USE_SPACE_OWNERS=true`, the files and directories created through OpenCloud in a space get the Unix owner of the space directory, and its group unless their parent directory has the setgid bit, in which case they get the group of the parent. New personal space directories get the uid and gid numbers of their user. The numbers come from the `uidNumber` and `gidNumber` LDAP attributes of the user: a user without them keeps a space owned by the service, and a user that the LDAP backend maps to the `nobody` fallback gets that uid. Files that other programs create in a space keep their owner.
+
+The service keeps running as its own user but needs these capabilities, e.g. with `AmbientCapabilities=CAP_CHOWN CAP_FOWNER CAP_DAC_OVERRIDE` in a systemd unit:
+
+* `CAP_CHOWN` to give new files and directories to the owner of the space,
+* `CAP_FOWNER` and `CAP_DAC_OVERRIDE` to read, write and tag the files of the users with extended attributes.
+
+With `STORAGE_USERS_POSIX_ADOPT_EXISTING_SPACE_ROOTS=true` as well, an existing directory that belongs to another uid than the one of the user is refused.
+
 ## Caching
 
 The `storage-users` service caches stat, metadata and uuids of files and folders via the configured store in `STORAGE_USERS_FILEMETADATA_CACHE_STORE` and `STORAGE_USERS_ID_CACHE_STORE`. Possible stores are:
